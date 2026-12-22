@@ -18,6 +18,7 @@ void *loteo_alloc(size_t size);
 void loteo_free(void *ptr);
 void loteo_dump(const char *title);
 void loteo_merge();
+void *loteo_calloc(size_t count, size_t size);
 
 int main(void)
 {
@@ -26,20 +27,8 @@ int main(void)
     {
         return 1;
     }
-    loteo_dump("Before allocating\n");
-    uint8_t *a = loteo_alloc(16);
-    uint8_t *b = loteo_alloc(16);
-    uint8_t *c = loteo_alloc(48);
-    loteo_dump("after allocating a, b, c\n");
-    loteo_free(a);
-    loteo_free(b);
-    loteo_free(c);
-    loteo_merge();
-    loteo_dump("after freeing a, b, c and calling merge\n");
-    uint8_t *d = loteo_alloc(100);
-    loteo_dump("after allocating d\n");
-    loteo_free(d);
-    loteo_dump("after freeing d\n");
+    printf("%p\n", loteo_alloc(SIZE_MAX));
+    printf("%p\n", loteo_calloc(SIZE_MAX, 2));
     return 0;
 }
 
@@ -76,6 +65,11 @@ void *loteo_alloc(size_t size)
     if (size == 0)
     {
         fprintf(stderr, "Cant allocate memory on a 0 size\n");
+        return NULL;
+    }
+    if (size > ARENA_SIZE)
+    {
+        fprintf(stderr, "Size is bigger than the arena\n");
         return NULL;
     }
     header_t *header;
@@ -119,6 +113,22 @@ void *loteo_alloc(size_t size)
     }
 }
 
+void *loteo_calloc(size_t count, size_t size)
+{
+    if (count != 0 && size > SIZE_MAX / count)
+    {
+        return NULL;
+    }
+    size_t total = count * size;
+    void *ptr = loteo_alloc(total);
+    if (ptr == NULL)
+    {
+        return NULL;
+    }
+    memset(ptr, 0x00, total);
+    return ptr;
+}
+
 void loteo_free(void *ptr)
 {
     if (ptr == NULL)
@@ -129,7 +139,7 @@ void loteo_free(void *ptr)
 
     header_t *header = (header_t *)((uint8_t *)ptr - sizeof(header_t));
     header->free = 1;
-
+    loteo_merge();
     printf("space freed prefectly : %d\n", header->free);
 }
 
