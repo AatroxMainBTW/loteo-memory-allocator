@@ -25,25 +25,21 @@ int main(void)
     {
         return 1;
     }
-
+    loteo_dump();
     uint8_t *a = loteo_alloc(13);
+    loteo_dump();
     uint8_t *b = loteo_alloc(20);
-
-    memset(a, 0xAA, 13);
-    memset(b, 0xBB, 20);
-
-    for (int i = 0; i <= 12; i++)
-    {
-        printf("A[%d]: %04X\n", i, a[i]);
-    }
-    for (int i = 0; i <= 19; i++)
-    {
-        printf("B[%d]: %04X\n", i, b[i]);
-    }
     loteo_dump();
     loteo_free(a);
+    loteo_dump();
+    uint8_t *c = loteo_alloc(10);
+    loteo_dump();
+    uint8_t *d = loteo_alloc(10);
+    loteo_dump();
     loteo_free(b);
     loteo_dump();
+    loteo_free(c);
+    loteo_free(d);
     return 0;
 }
 
@@ -85,6 +81,19 @@ void *loteo_alloc(size_t size)
     header_t *header;
     size_t rounded_size = (size + 15) / 16 * 16;
     size = rounded_size + sizeof(header_t);
+    size_t offset = 0;
+    while (offset < used)
+    {
+        header_t *nextHeader = (header_t *)(start + offset);
+        size_t headerSize = (nextHeader->size);
+        if ((nextHeader->free == 1) && headerSize >= rounded_size)
+        {
+            nextHeader->free = 0;
+            return (start + offset + sizeof(header_t));
+        }
+        offset = offset + nextHeader->size + sizeof(header_t);
+    }
+
     if (size <= (ARENA_SIZE - used))
     {
         header = (header_t *)(start + used);
