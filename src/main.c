@@ -26,20 +26,17 @@ int main(void)
         return 1;
     }
     loteo_dump();
-    uint8_t *a = loteo_alloc(13);
-    loteo_dump();
-    uint8_t *b = loteo_alloc(20);
+    uint8_t *a = loteo_alloc(100);
     loteo_dump();
     loteo_free(a);
     loteo_dump();
+    uint8_t *b = loteo_alloc(10);
+    loteo_dump();
     uint8_t *c = loteo_alloc(10);
     loteo_dump();
-    uint8_t *d = loteo_alloc(10);
-    loteo_dump();
     loteo_free(b);
-    loteo_dump();
     loteo_free(c);
-    loteo_free(d);
+    loteo_dump();
     return 0;
 }
 
@@ -88,6 +85,13 @@ void *loteo_alloc(size_t size)
         size_t headerSize = (nextHeader->size);
         if ((nextHeader->free == 1) && headerSize >= rounded_size)
         {
+            if (headerSize >= (rounded_size + sizeof(header_t) + 16))
+            {
+                header_t *newHeader = (header_t *)(start + offset + sizeof(header_t) + rounded_size);
+                newHeader->size = headerSize - rounded_size - sizeof(header_t);
+                newHeader->free = 1;
+                nextHeader->size = rounded_size;
+            }
             nextHeader->free = 0;
             return (start + offset + sizeof(header_t));
         }
