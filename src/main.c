@@ -19,6 +19,7 @@ void loteo_free(void *ptr);
 void loteo_dump(const char *title);
 void loteo_merge();
 void *loteo_calloc(size_t count, size_t size);
+void *loteo_realloc(void *ptr, size_t newSize);
 
 int main(void)
 {
@@ -27,8 +28,23 @@ int main(void)
     {
         return 1;
     }
-    printf("%p\n", loteo_alloc(SIZE_MAX));
-    printf("%p\n", loteo_calloc(SIZE_MAX, 2));
+    uint8_t *a = loteo_alloc(13);
+    memset(a, 0xAA, 13);
+    uint8_t *b = loteo_realloc(a, 15);
+    for (int i = 0; i <= 12; i++)
+    {
+        printf("a[%d]: %04X\n", i, a[i]);
+    }
+    for (int i = 0; i <= 14; i++)
+    {
+        printf("b[%d]: %04X\n", i, b[i]);
+    }
+    uint8_t *c = loteo_realloc(b, 100);
+    for (int i = 0; i <= 99; i++)
+    {
+        printf("c[%d]: %04X\n", i, c[i]);
+    }
+    loteo_dump("After");
     return 0;
 }
 
@@ -127,6 +143,31 @@ void *loteo_calloc(size_t count, size_t size)
     }
     memset(ptr, 0x00, total);
     return ptr;
+}
+
+void *loteo_realloc(void *ptr, size_t newSize)
+{
+    if (newSize == 0)
+    {
+        return NULL;
+    }
+    if (ptr == NULL)
+    {
+        return loteo_alloc(newSize);
+    }
+    header_t *header = (header_t *)((uint8_t *)ptr - sizeof(header_t));
+    if (header->size >= newSize)
+    {
+        return ptr;
+    }
+    void *newPtr = loteo_alloc(newSize);
+    if (newPtr == NULL)
+    {
+        return NULL;
+    }
+    memcpy(newPtr, ptr, header->size);
+    loteo_free(ptr);
+    return newPtr;
 }
 
 void loteo_free(void *ptr)
