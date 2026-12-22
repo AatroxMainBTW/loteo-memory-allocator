@@ -7,7 +7,9 @@ set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_GAMES    OFF CACHE BOOL "" FORCE)
 set(FETCHCONTENT_QUIET OFF)
 
-add_executable(${PROJECT_NAME} src/main.c)
+add_executable(${PROJECT_NAME} src/main.c
+                               src/loteo.h
+                               src/loteo.c)
 target_compile_options(loteo_c PRIVATE -Wall -Wextra)
 target_compile_options(loteo_c PRIVATE -g -fsanitize=address,undefined)
 target_link_options(loteo_c PRIVATE -fsanitize=address,undefined)
