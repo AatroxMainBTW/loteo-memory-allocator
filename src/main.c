@@ -1,12 +1,21 @@
 #include <stdio.h>
 #include <sys/mman.h>
 #include <stdint.h>
+#include <string.h>
 #define ARENA_SIZE (1024 * 1024) // 1 MB
+
+typedef struct
+{
+    size_t size;
+    int free;
+} header_t;
 
 static uint8_t *start = 0; // address
 static size_t used = 0;    // size
+
 int loteo_init(void);
 void *loteo_alloc(size_t size);
+void loteo_free(void *ptr);
 
 int main(void)
 {
@@ -15,10 +24,24 @@ int main(void)
     {
         return 1;
     }
-    loteo_alloc(13);
-    loteo_alloc(20);
-    loteo_alloc(16);
-    // loteo_alloc((2 * (1024 * 1024))); dont pass
+
+    uint8_t *a = loteo_alloc(13);
+    uint8_t *b = loteo_alloc(20);
+
+    memset(a, 0xAA, 13);
+    memset(b, 0xBB, 20);
+
+    for (int i = 0; i <= 12; i++)
+    {
+        printf("A[%d]: %04X\n", i, a[i]);
+    }
+    for (int i = 0; i <= 19; i++)
+    {
+        printf("B[%d]: %04X\n", i, b[i]);
+    }
+    loteo_free(a);
+    loteo_free(b);
+
     return 0;
 }
 
@@ -52,11 +75,20 @@ int loteo_init(void)
 
 void *loteo_alloc(size_t size)
 {
+    if (size == 0)
+    {
+        fprintf(stderr, "Cant allocate memory on a 0 size\n");
+        return NULL;
+    }
+    header_t *header;
+    size_t rounded_size = (size + 15) / 16 * 16;
+    size = rounded_size + sizeof(header_t);
     if (size <= (ARENA_SIZE - used))
     {
-
-        size = (size + 15) / 16 * 16;
-        uint8_t *spot = start + used;
+        header = (header_t *)(start + used);
+        header->size = rounded_size;
+        header->free = 0;
+        uint8_t *spot = start + used + sizeof(header_t);
         used = used + size;
         printf("Allocated at: %p\n", spot);
         printf("The size that was used is %zu\n", used);
@@ -67,4 +99,18 @@ void *loteo_alloc(size_t size)
         fprintf(stderr, "Cant allocate memory full\n");
         return NULL;
     }
+}
+
+void loteo_free(void *ptr)
+{
+    if (ptr == NULL)
+    {
+        fprintf(stderr, "Can't free NULL space\n");
+        return;
+    }
+
+    header_t *header = (header_t *)((uint8_t *)ptr - sizeof(header_t));
+    header->free = 1;
+
+    printf("space freed prefectly : %d\n", header->free);
 }
