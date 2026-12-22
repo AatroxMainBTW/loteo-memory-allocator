@@ -16,6 +16,7 @@ static size_t used = 0;    // size
 int loteo_init(void);
 void *loteo_alloc(size_t size);
 void loteo_free(void *ptr);
+void loteo_dump();
 
 int main(void)
 {
@@ -39,9 +40,10 @@ int main(void)
     {
         printf("B[%d]: %04X\n", i, b[i]);
     }
+    loteo_dump();
     loteo_free(a);
     loteo_free(b);
-
+    loteo_dump();
     return 0;
 }
 
@@ -113,4 +115,18 @@ void loteo_free(void *ptr)
     header->free = 1;
 
     printf("space freed prefectly : %d\n", header->free);
+}
+
+void loteo_dump()
+{
+    size_t offset = 0;
+    while (offset < used)
+    {
+        header_t *nextHeader = (header_t *)(start + offset);
+        printf("Offset is: %zu\n", offset);
+        printf("Header size is: %zu\n", nextHeader->size);
+        printf("Header free is: %d\n", nextHeader->free);
+        // we add the size of the current chunk in the arena + the size of its header to get the next start of the next header
+        offset = offset + nextHeader->size + sizeof(header_t);
+    }
 }
