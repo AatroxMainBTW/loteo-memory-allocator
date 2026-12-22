@@ -13,7 +13,7 @@ Loteo reserves a 1 MB arena with `mmap` and hands out 16-byte aligned blocks fro
 - [x] Bump allocator with 16-byte alignment
 - [x] Block headers and `loteo_free`
 - [x] Reuse free blocks (first-fit) and split them
-- [ ] Merge neighbouring free blocks
+- [x] Merge neighbouring free blocks
 - [ ] Explicit free list
 - [ ] `calloc` and `realloc`
 

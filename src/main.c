@@ -16,7 +16,8 @@ static size_t used = 0;    // size
 int loteo_init(void);
 void *loteo_alloc(size_t size);
 void loteo_free(void *ptr);
-void loteo_dump();
+void loteo_dump(const char *title);
+void loteo_merge();
 
 int main(void)
 {
@@ -25,18 +26,20 @@ int main(void)
     {
         return 1;
     }
-    loteo_dump();
-    uint8_t *a = loteo_alloc(100);
-    loteo_dump();
+    loteo_dump("Before allocating\n");
+    uint8_t *a = loteo_alloc(16);
+    uint8_t *b = loteo_alloc(16);
+    uint8_t *c = loteo_alloc(48);
+    loteo_dump("after allocating a, b, c\n");
     loteo_free(a);
-    loteo_dump();
-    uint8_t *b = loteo_alloc(10);
-    loteo_dump();
-    uint8_t *c = loteo_alloc(10);
-    loteo_dump();
     loteo_free(b);
     loteo_free(c);
-    loteo_dump();
+    loteo_merge();
+    loteo_dump("after freeing a, b, c and calling merge\n");
+    uint8_t *d = loteo_alloc(100);
+    loteo_dump("after allocating d\n");
+    loteo_free(d);
+    loteo_dump("after freeing d\n");
     return 0;
 }
 
@@ -130,16 +133,38 @@ void loteo_free(void *ptr)
     printf("space freed prefectly : %d\n", header->free);
 }
 
-void loteo_dump()
+void loteo_merge()
 {
-    size_t offset = 0;
+    size_t offset = 0, nextOffset = 0;
+
     while (offset < used)
     {
-        header_t *nextHeader = (header_t *)(start + offset);
-        printf("Offset is: %zu\n", offset);
-        printf("Header size is: %zu\n", nextHeader->size);
-        printf("Header free is: %d\n", nextHeader->free);
+        header_t *header = (header_t *)(start + offset);
+
+        nextOffset = offset + header->size + sizeof(header_t);
+        if (nextOffset < used)
+        {
+            header_t *nextHeader = (header_t *)(start + nextOffset);
+            if (header->free == 1 && nextHeader->free == 1)
+            {
+                header->size = header->size + sizeof(header_t) + nextHeader->size;
+                continue;
+            }
+        }
+
+        offset = nextOffset;
+    }
+}
+
+void loteo_dump(const char *title)
+{
+    size_t offset = 0;
+    printf("--- %s (used %zu) ---\n", title, used);
+    while (offset < used)
+    {
+        header_t *header = (header_t *)(start + offset);
+        printf("  [%4zu]  size %4zu  %s\n", offset, header->size, header->free ? "free" : "used");
         // we add the size of the current chunk in the arena + the size of its header to get the next start of the next header
-        offset = offset + nextHeader->size + sizeof(header_t);
+        offset = offset + header->size + sizeof(header_t);
     }
 }
