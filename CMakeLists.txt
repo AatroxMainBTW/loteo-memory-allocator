@@ -1,27 +1,21 @@
 cmake_minimum_required(VERSION 3.24)
-project(loteo_c C)
+project(loteo C)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(BUILD_GAMES    OFF CACHE BOOL "" FORCE)
-set(FETCHCONTENT_QUIET OFF)
 
-add_executable(${PROJECT_NAME} src/main.c
-                               src/loteo.h
-                               src/loteo.c)
-target_compile_options(loteo_c PRIVATE -Wall -Wextra)
-target_compile_options(loteo_c PRIVATE -g -fsanitize=address,undefined)
-target_link_options(loteo_c PRIVATE -fsanitize=address,undefined)
+if (PROJECT_IS_TOP_LEVEL)
+    add_compile_options(-Wall -Wextra -g -fsanitize=address,undefined)
+    add_link_options(-fsanitize=address,undefined)
+endif()
 
-add_executable(loteo_tests tests/test_main.c
-                           tests/test_helper.c
-                           src/loteo.c)
-target_include_directories(loteo_tests PRIVATE src)
-target_compile_options(loteo_tests PRIVATE -Wall -Wextra -g -fsanitize=address,undefined)
-target_link_options(loteo_tests PRIVATE -fsanitize=address,undefined)
+add_library(loteo STATIC src/loteo.c)
+target_include_directories(loteo PUBLIC src)
 
-if (APPLE)
-    target_link_libraries(${PROJECT_NAME} PRIVATE
-        "-framework IOKit" "-framework Cocoa" "-framework OpenGL")
+if (PROJECT_IS_TOP_LEVEL)
+    add_executable(loteo_c src/main.c)
+    target_link_libraries(loteo_c PRIVATE loteo)
+
+    add_executable(loteo_tests tests/test_main.c tests/test_helper.c)
+    target_link_libraries(loteo_tests PRIVATE loteo)
 endif()

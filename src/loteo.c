@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <string.h>
 #include "loteo.h"
-#define ARENA_SIZE (1024 * 1024) // 1 MB
+#define ARENA_SIZE (16 * 1024 * 1024) // 16 MB For using it in another project.
 
 typedef struct
 {
